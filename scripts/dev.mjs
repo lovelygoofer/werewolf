@@ -8,9 +8,13 @@ import { serve } from '../api/room.js';
 import { memoryStore } from '../public/shared/core.js';
 
 const root = fileURLToPath(new URL('../public/', import.meta.url)), store = memoryStore(), port = Number(process.env.PORT || 3000);
+const { headers } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url)));
+const security = Object.fromEntries(headers[0].headers.map(h => [h.key, h.value]));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, 'http://x');
+  for (const [k, v] of Object.entries(security)) res.setHeader(k, v);
+  let pathname;
+  try { pathname = new URL(req.url, 'http://x').pathname; } catch { res.writeHead(400).end(); return; }
   if (pathname === '/api/room') {
     if (req.method !== 'POST') { res.writeHead(405).end(); return; }
     const chunks = []; for await (const c of req) chunks.push(c);

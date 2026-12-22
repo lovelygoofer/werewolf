@@ -27,11 +27,19 @@ async function change(store, code, fn) {
 }
 
 export async function handle(store, body) {
+  try { return await route(store, body); } catch (e) {
+    // To a device without a valid token, a missing room and a real one look the same.
+    if (e instanceof GameError && e.code === 'noRoom' && body?.op !== 'join') throw new GameError('noAccess');
+    throw e;
+  }
+}
+async function route(store, body) {
   need(body && typeof body === 'object');
   const code = String(body.code ?? '').toUpperCase();
   if (body.op === 'create') return create(store);
   need(/^[A-Z]{4}$/.test(code), 'noRoom');
   const token = String(body.token ?? '');
+  if (body.op !== 'join') need(/^[0-9a-f]{32}$/.test(token), 'noAccess'); // refuse junk before reading the database
 
   if (body.op === 'state') {
     const room = await store.get(code);
@@ -92,8 +100,9 @@ async function join(store, code, rawName) {
   const { room } = await change(store, code, r => {
     const old = r.players.find(p => sameName(p.name, name));
     if (old) {
-      // A taken name can only be claimed after the moderator allows it (lost or changed phone).
-      need(old.open || !old.token, 'nameTaken');
+      // A taken name can only be claimed after the moderator allows it, even if that player has no phone:
+      // names are public, so anyone could otherwise claim the seat and read its card.
+      need(old.open, 'nameTaken');
       old.token = token; old.open = false;
       return;
     }
@@ -178,18 +187,18 @@ function hostAct(r, b) {
     case 'vote': day(); E.vote(g, r.rules, b.id ?? null); r.timer = null; break;
     case 'hunter': day(); E.hunterShot(g, r.rules, b.id ?? null); break;
     case 'alive': {
-      need(g && r.phase !== 'lobby'); const x = g.p[b.id]; need(x && typeof b.on === 'boolean');
+      need(g && r.phase !== 'lobby'); const x = E.seat(g, b.id); need(typeof b.on === 'boolean');
       x.alive = b.on; delete x.cause; if (!b.on) x.cause = 'host';
       g.pending = g.pending.filter(id => id !== b.id);
       g.log.push([b.on ? 'revive' : 'dead', g.n, b.id, 'host']);
       break;
     }
     case 'role': {
-      need(g && r.phase !== 'lobby'); const x = g.p[b.id]; need(x && E.roleInfo(b.role, g.custom));
+      need(g && r.phase !== 'lobby'); const x = E.seat(g, b.id); need(E.roleInfo(b.role, g.custom));
       x.role = b.role; x.turned = false; if (!g.cards.includes(b.role)) g.cards.push(b.role);
       g.log.push(['role', g.n, b.id, b.role]); break;
     }
-    case 'mayor': need(g && r.phase !== 'lobby' && (b.id === null || g.p[b.id])); g.mayor = b.id; if (b.id) g.log.push(['mayor', g.n, b.id]); break;
+    case 'mayor': need(g && r.phase !== 'lobby'); if (b.id !== null) E.seat(g, b.id); g.mayor = b.id; if (b.id) g.log.push(['mayor', g.n, b.id]); break;
     case 'timer': day(); need(Number.isInteger(b.sec) && b.sec >= 0 && b.sec <= 3600); r.timer = b.sec ? Date.now() + b.sec * 1000 : null; break;
     case 'end': need(g && r.phase !== 'lobby'); need(['village', 'wolf', 'lovers', 'soitrang', 'thoisao', 'chandoi', 'nobody', 'other'].includes(b.winner)); g.winner = b.winner; r.phase = 'over'; r.timer = null; break;
     case 'lobby': r.phase = 'lobby'; r.game = null; r.timer = null; r.size = Math.max(r.size, r.players.length); break;
@@ -227,7 +236,7 @@ export function view(r, token) {
 }
 
 export function memoryStore(rooms = new Map()) {
-  const hist = new Map();
+  const hist = new Map(), hits = new Map();
   return {
     async get(c) { const s = rooms.get(c); return s ? JSON.parse(s) : null; },
     async create(c, r) { if (rooms.has(c)) return false; rooms.set(c, JSON.stringify(r)); return true; },
@@ -243,6 +252,11 @@ export function memoryStore(rooms = new Map()) {
     },
     async lastHistory(c) { return hist.get(c)?.[0] ?? null; },
     async remove(c) { rooms.delete(c); hist.delete(c); },
+    async hit(key, seconds) {
+      const now = Date.now(), old = hits.get(key), h = old && old.until > now ? old : { n: 0, until: now + seconds * 1000 };
+      h.n++; hits.set(key, h);
+      return h.n;
+    },
   };
 }
 export { GameError, ROLES };
