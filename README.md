@@ -1,43 +1,60 @@
 # Ma Sói
 
-A phone replacement for the physical Ma Sói (Werewolf) deck. Everyone still sits together and closes their eyes at night; the site deals the cards and helps the quản trò run the game.
+A phone-based version of the Vietnamese **Ma Sói (Werewolf)** party game. Everyone still sits together in person, closes their eyes at night, discusses during the day, and votes as a village. The app replaces the physical role-card deck and helps the moderator run each round.
 
-- **Players** scan a QR code, type a name, and press and hold to see their card. Phones go dark at night.
-- **Quản trò** sets the player count, deck, house rules and custom cards, then gets the night calls in order, with suggested deaths, voting, undo and win checks.
-- 22 built-in roles, Vietnamese and English.
+## How to play
 
-## Run locally
+### 1. Create a room
 
-Needs Node.js 22 or newer. There is nothing to install.
+The moderator opens the game and chooses **Create a room**. Share the room code or invite link with everyone. Players join on their phones by entering the code and their names.
 
-```bash
-npm run dev
-```
+Players without a phone can be added manually by the moderator.
 
-Open the printed address. Phones on the same Wi-Fi can use the second address. Rooms are kept in memory, so they vanish when you stop it.
+### 2. Set up the game
 
-```bash
-npm test
-```
+Before dealing:
 
-## Deploy to Vercel
+- Set the number of players.
+- Choose the roles for the round, or use one of the suggested decks.
+- Make sure the number of cards matches the number of players. If the Thief is included, add **two extra cards** for the centre.
+- Review the house rules and any custom roles.
 
-1. In Vercel, choose **Add New → Project** and import this repository. Leave the framework as **Other** and every build setting empty.
-2. In the project, open **Storage**, create an **Upstash for Redis** database and connect it to the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-3. **Redeploy**, because new variables only reach new deployments.
+The game needs at least **3 players** and at least one Werewolf-aligned role.
 
-Rooms are deleted automatically 12 hours after their last change.
+### 3. Deal the cards
 
-## Where things are
+The moderator deals the roles from the room dashboard. Each player checks their own role by **pressing and holding** the card on their phone. Let go to hide it again. Players should keep their roles secret.
 
-| Path | What it does |
-| --- | --- |
-| `public/shared/roles.js` | Card texts, night calls and default house rules |
-| `public/shared/engine.js` | Game rules |
-| `public/shared/core.js` | Rooms, permissions and what each device may see |
-| `public/app.js`, `public/style.css` | Interface |
-| `public/shared/art.js`, `public/shared/i18n.js` | Illustrations and interface text |
-| `api/` | Vercel function and Redis storage |
-| `preview/` | Offline two-device preview, not deployed |
+If someone does not have a phone, the moderator can tap their name and choose **Show their card**.
 
-QR codes use [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT).
+### 4. Play through the night
+
+The moderator starts the night and follows the app's calls in order. Everyone closes their eyes and keeps their phone face down. When a role is called, its player wakes up and follows the moderator's instructions.
+
+The dashboard helps the moderator select targets and resolve role actions. Some roles act only on the first night or on specific nights; the app handles the calling order.
+
+### 5. Play through the day
+
+When morning comes, the moderator announces the result shown by the app. Everyone discusses who they suspect, then votes. The moderator records the player voted out.
+
+Repeat the night and day phases until a team or special role meets its win condition. The moderator can use **Undo** to reverse the previous action.
+
+## Roles
+
+The built-in deck includes village roles, Werewolf roles, and independent third-party roles, including:
+
+- **Village:** Villager, Seer, Guard, Witch, Hunter, Cupid, Little Girl, Elder, Village Idiot, Raven, Fox, Two Sisters, Spellcaster, and Half-Wolf.
+- **Werewolves:** Werewolf, Wolf Cub, Cursed Wolf, and Minion.
+- **Third party:** White Wolf, Piper, Tanner, and Thief.
+
+Each card in the app explains its own ability. The moderator can also create custom roles; custom-role effects must be handled by the moderator.
+
+## Useful reminders
+
+- Keep your role secret. Only reveal it if the rules or moderator call for it.
+- At night, close your eyes and keep your phone face down unless your role is called.
+- Dead players should stay quiet and must not reveal their cards.
+- The moderator can adjust house rules, manage players, review the game log, and pass the Mayor title to another player.
+- The app supports Vietnamese and English. Use the language option in the room menu to switch.
+
+Have fun, and may the village find the wolves.
