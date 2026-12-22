@@ -353,7 +353,7 @@ export function createApp(root, { call, keep, link, onSession = () => {}, start 
       return `${x}<h2>${esc(p.name)}</h2>${y && !ui.hide ? `<p>${esc(rname(y.role))}</p>` : ''}<div class="stack">
         ${y ? btn('reveal', t('showCard'), '', X) + (S.phase !== 'dealt' && S.phase !== 'over' ? btn('alive', t(y.alive ? 'markDead' : 'markAlive'), '', X) + (y.alive || g.mayor === p.id ? btn('mayor', t(g.mayor === p.id ? 'unMayor' : 'makeMayor'), '', X) : '') : '')
           : S.phase === 'lobby' ? btn('move', t('moveUp'), '', `${X} data-y="-1"`) + btn('move', t('moveDown'), '', `${X} data-y="1"`) : ''}
-        ${p.device && !p.open ? btn('open', t('allow'), '', X) : ''}${p.open || !p.device ? `<p>${t('allowTip')}</p>` : ''}${y ? '' : btn('kick', t('kick'), '', X)}</div>
+        ${p.open ? '' : btn('open', t('allow'), '', X)}${p.open ? `<p>${t('allowTip')}</p>` : ''}${y ? '' : btn('kick', t('kick'), '', X)}</div>
         ${y && S.phase !== 'over' ? `<label for="${id('role')}">${t('changeRole')}</label><select id="${id('role')}" data-role="${p.id}">${[...Object.keys(ROLES), ...g.custom.map(c => c.id)].map(r => `<option value="${r}" ${r === y.role ? 'selected' : ''}>${esc(ui.hide ? '…' : rname(r))}</option>`).join('')}</select>` : ''}
         <form class="inline" data-f="rename"><label for="${id('ren')}">${t('rename')}</label><input id="${id('ren')}" data-u="ren" value="${esc(ui.ren ?? p.name)}" maxlength="20" autocomplete="off" required><button>${t('save')}</button></form>`;
     }
@@ -375,7 +375,7 @@ export function createApp(root, { call, keep, link, onSession = () => {}, start 
     yes() { const f = ui.sheet.yes; ui.sheet = null; render(); f(); },
     menu() { openSheet({ kind: 'menu' }); }, log() { openSheet({ kind: 'log' }); }, endAsk() { openSheet({ kind: 'end' }); },
     copy() { copy(link(S.code)); }, hostLink() { copy(link(S.code, session.token)); },
-    closeAsk() { ask(t('closeAsk'), async () => { try { await send({ op: 'act', a: 'close' }); } catch (e) { if (e.code !== 'noRoom') return fail(e); } exit(); }); },
+    closeAsk() { ask(t('closeAsk'), async () => { try { await send({ op: 'act', a: 'close' }); } catch (e) { if (e.code !== 'noAccess') return fail(e); } exit(); }); },
     lobbyAsk() { ask(t('lobbyAsk'), () => act({ a: 'lobby' })); }, lobby() { act({ a: 'lobby' }); },
     size(x) { act({ a: 'size', n: S.size + Number(x) }); },
     inc(x) { setDeck({ ...S.deck, [x]: info(x).pair ? 2 : (S.deck[x] ?? 0) + 1 }); }, dec(x) { setDeck({ ...S.deck, [x]: info(x).pair ? 0 : S.deck[x] - 1 }); },

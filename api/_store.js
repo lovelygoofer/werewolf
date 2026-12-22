@@ -14,6 +14,12 @@ if ARGV[4] == 'push' then
 end
 return 1`;
 
+// Counts one attempt; the count disappears when its time window ends.
+const HIT = `
+local n = redis.call('INCR', KEYS[1])
+if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return n`;
+
 export function redisStore(url, token) {
   async function run(...cmd) {
     const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
@@ -30,6 +36,7 @@ export function redisStore(url, token) {
       return await run('EVAL', COMMIT, 2, key(c), hkey(c), String(v), JSON.stringify(r), TTL, op, h.push ?? '') === 1;
     },
     async lastHistory(c) { return run('LINDEX', hkey(c), 0); },
+    async hit(k, seconds) { return Number(await run('EVAL', HIT, 1, `masoi:limit:${k}`, seconds)); },
     async remove(c) { await run('DEL', key(c), hkey(c)); },
   };
 }

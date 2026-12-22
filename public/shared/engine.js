@@ -75,6 +75,8 @@ export function newGame(playerIds, deck, custom) {
   };
 }
 
+// Ids come from requests, so only accept seats this game really has (never "__proto__" and the like).
+export const seat = (g, id) => { need(typeof id === 'string' && Object.hasOwn(g.p, id)); return g.p[id]; };
 export const living = g => g.order.filter(id => g.p[id].alive);
 export const isWolf = (g, id) => { const x = g.p[id], r = roleInfo(x.role, g.custom); return !!(x.turned || r?.wolfish || r?.seen); };
 export const wakesWithWolves = (g, id) => !!(g.p[id].turned || roleInfo(g.p[id].role, g.custom)?.wolfish);
@@ -178,7 +180,7 @@ export function doStep(g, rules, id, data = {}) {
         act.save = data.save; g.heal = false; g.log.push(['save', g.n, data.save]);
       }
       if (data.poison) {
-        need(g.poison && g.p[data.poison]?.alive);
+        need(g.poison && seat(g, data.poison).alive);
         need(!act.save || rules.witchBoth, 'onePotion');
         act.poison = data.poison; g.poison = false; g.log.push(['poison', g.n, data.poison]);
       }
@@ -234,7 +236,7 @@ export function dawn(g, rules, override) {
   const r = resolveNight(g);
   let deaths = r.deaths;
   if (Array.isArray(override)) {
-    need(override.every(id => g.p[id]?.alive));
+    need(override.every(id => seat(g, id).alive));
     deaths = [...new Set(override)].map(id => ({ id, cause: r.deaths.find(d => d.id === id)?.cause ?? 'host' }));
   }
   r.elder.forEach(id => { g.p[id].bitten = true; g.log.push(['elder', g.n, id]); });
@@ -248,8 +250,8 @@ export function vote(g, rules, id) {
   need(!g.voted && !g.pending.length, 'stale');
   g.voted = true;
   if (!id) { g.log.push(['novote', g.n]); return; }
-  const x = g.p[id];
-  need(x?.alive);
+  const x = seat(g, id);
+  need(x.alive);
   if (x.role === 'thangngoc' && !x.shown && !g.powersLost) { x.shown = true; x.noVote = true; g.log.push(['idiot', g.n, id]); return; }
   const deaths = [{ id, cause: 'vote' }];
   addLover(g, deaths);
@@ -259,7 +261,7 @@ export function hunterShot(g, rules, id) {
   need(g.pending.length, 'stale');
   g.pending.shift();
   if (!id) return;
-  need(g.p[id]?.alive);
+  need(seat(g, id).alive);
   const deaths = [{ id, cause: 'hunter' }];
   addLover(g, deaths);
   bury(g, rules, deaths);
