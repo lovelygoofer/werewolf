@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Ma Sói</title>
+<meta name="claude:search" content="Preview of a Ma Sói (Vietnamese Werewolf, Mafia) card-dealing site. The left side is the moderator's dashboard; the right side is a player's phone, and you can switch between players. Deal secret role cards, call the night roles in order and run the vote. Dark red Vietnamese lacquer style with illustrated role cards.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Grenze+Gotisch:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+body{display:flex;flex-direction:column;background:#120405;color:#f6ead5;font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif}
+.pv{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 16px}
+.pv p{margin:0;flex:1 1 260px}
+.pv label{display:flex;gap:8px;align-items:center;font-weight:600}
+.pv select,.pv button{font:600 16px "Be Vietnam Pro",sans-serif;min-height:44px;border:0;border-radius:10px;padding:0 12px;background:#f6ead5;color:#1c0708;max-width:190px}
+.pv button{background:#431516;color:#f6ead5;display:none}.pv button[aria-pressed=true]{background:#e3ad42;color:#241005}
+.pair{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;padding:0 16px 16px}
+.pair>div{border-radius:18px;height:100%;min-height:0}
+#phone{border-radius:34px;border:9px solid #000}
+@media(max-width:899px){.pv button{display:block}.pair{grid-template-columns:minmax(0,1fr);padding:0}.pair>div{border-radius:0;border:0!important}.pair:not(.p) #phone,.pair.p #host{display:none}}
+</style>
+</head>
+<body>
+<div class="pv"><p>Bản xem thử với người chơi mẫu, chưa nối mạng. <span lang="en">Preview with sample players, not online yet.</span></p>
+<button id="tabHost" aria-pressed="true">Quản trò</button><button id="tabPhone" aria-pressed="false">Điện thoại</button>
+<label for="who">Điện thoại của <select id="who"></select></label></div>
+<div class="pair" id="pair"><div id="host"></div><div id="phone"></div></div>
+<script type="module">
+import { createApp } from './app.js';
+import { handle, memoryStore } from './shared/core.js';
+
+const boot = async saved => {
+  const rooms = new Map(saved.rooms ?? []), store = memoryStore(rooms), $ = i => document.getElementById(i);
+  let apps = [], devices = saved.devices, hostKeep = saved.hostKeep, current = saved.current ?? 'new', phone;
+  const call = async body => {
+    const out = await handle(store, structuredClone(body));
+    if (body.op !== 'state' && body.op !== 'create') setTimeout(() => { apps.forEach(a => a.refresh()); list(); }, 0);
+    return structuredClone(out);
+  };
+  if (!devices) {
+    const h = await handle(store, { op: 'create' });
+    hostKeep = { session: { code: h.code, token: h.token, host: true } }; devices = {};
+    for (const name of ['An', 'Bình', 'Chi', 'Dũng', 'Hà', 'Khoa', 'Linh', 'Minh']) {
+      const r = await handle(store, { op: 'join', code: h.code, name });
+      devices[name] = { name, session: { code: h.code, token: r.token } };
+    }
+    devices.new = {};
+  }
+  const keepOf = o => ({ get: k => o[k] ?? null, set: (k, v) => { o[k] = v; } });
+  const list = () => {
+    // Once the new phone has joined, offer another empty one.
+    if (devices.new.session) { const k = 'd' + Date.now(); devices[k] = devices.new; if (current === 'new') current = k; devices.new = {}; }
+    $('who').innerHTML = '';
+    for (const [k, d] of Object.entries(devices)) if (k !== 'new' && d.session) $('who').add(new Option(d.name, k, false, k === current));
+    $('who').add(new Option('Máy mới (new phone)', 'new', false, current === 'new'));
+  };
+  const showPhone = () => {
+    phone?.destroy();
+    const el = document.createElement('div'); el.id = 'phone'; $('phone').replaceWith(el);
+    phone = createApp(el, { call, keep: keepOf(devices[current]), start: devices[current].session ? {} : { code: hostKeep.session?.code } });
+    apps = [host, phone];
+  };
+  const host = createApp($('host'), { call, keep: keepOf(hostKeep) });
+  list(); showPhone();
+  $('who').onchange = e => { current = e.target.value; showPhone(); tab(true); };
+  const tab = p => { $('pair').classList.toggle('p', p); $('tabHost').setAttribute('aria-pressed', !p); $('tabPhone').setAttribute('aria-pressed', p); };
+  $('tabHost').onclick = () => tab(false); $('tabPhone').onclick = () => tab(true);
+  window.claude?.hot?.snapshot(() => ({ rooms: [...rooms], devices, hostKeep, current }));
+};
+if (window.claude?.hot?.ready) window.claude.hot.ready(d => boot(d ?? {})); else boot(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
