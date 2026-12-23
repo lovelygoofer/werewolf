@@ -26,8 +26,12 @@ body{display:flex;flex-direction:column;background:#120405;color:#f6ead5;font:15
 <label for="who">Điện thoại của <select id="who"></select></label></div>
 <div class="pair" id="pair"><div id="host"></div><div id="phone"></div></div>
 <script type="module">
+import { inject } from '../node_modules/@vercel/analytics/dist/index.mjs';
 import { createApp } from './app.js';
 import { handle, memoryStore } from './shared/core.js';
+
+// Initialize Vercel Web Analytics
+inject();
 
 const boot = async saved => {
   const rooms = new Map(saved.rooms ?? []), store = memoryStore(rooms), $ = i => document.getElementById(i);

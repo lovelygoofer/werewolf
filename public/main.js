@@ -1,5 +1,9 @@
 // Starts the real site: talks to /api/room and remembers this device in localStorage.
+import { inject } from '@vercel/analytics';
 import { createApp } from './app.js';
+
+// Initialize Vercel Web Analytics
+inject();
 
 const memory = {};
 const keep = {
